@@ -176,6 +176,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 @media (prefers-reduced-motion:reduce){.feest .fconf{display:none}}
 .wbtns{position:relative;display:flex;gap:8px;flex-wrap:wrap}.wjd .party-btn{background:#FFD43B;color:#0C110D;border-color:#FFD43B}
 canvas.burst{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+.oform{margin-top:10px}.oform .badge{display:block;margin-bottom:6px}.vorm.vol{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.vorm.vol .vb{max-width:none}.vb.leeg{border:2px dashed var(--line);background:transparent;min-height:46px}
 /* weetje */
 .wjd{margin-top:18px;position:relative;border-radius:18px;padding:20px 18px 16px;background:radial-gradient(circle at 88% 15%,rgba(255,212,59,.35) 0,transparent 38%),linear-gradient(135deg,#0C110D 0%,#123d20 55%,#16883F 100%);color:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(22,136,63,.28)}
 .wjd[hidden]{display:none}
@@ -457,12 +458,18 @@ function renderAgenda(){
     return `<div class="card up${feat?' feat':''}" data-uid="${esc(u.id)}">
     ${feat?`<div class="feath">Volgende wedstrijd${un?' · '+un:''}</div>`:''}
     <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${oppLogo(u.opp,feat?60:48)}<div class="nm">${esc(dn(u.opp))}<div class="when">${fmtDate(u.date)}${u.time?' · <b>'+esc(u.time)+' uur</b>':''} · ${u.home===false?'Uit':'Thuis'}${u.type?' · '+esc(u.type):''}${sp?` · nr. ${sp.pos} van ${sp.n} in fase ${sp.f}`:''}</div></div><span class="badge">${show?'Verberg':'Weetjes'}</span></div>
+    ${formRow(u.opp)}
     ${u.note?`<p class="note" style="margin:8px 0 0">${esc(u.note)}</p>`:''}
     ${show?factsHtml(u.opp):''}
     ${finUp===u.id?`<div class="fin"><div><label>Alliance</label><input type="number" min="0" id="fin_gf" inputmode="numeric"></div><div><label>Tegenstander</label><input type="number" min="0" id="fin_ga" inputmode="numeric"></div><div><label>Goals Ben</label><input type="number" min="0" id="fin_g" inputmode="numeric" value="0"></div><div><label>Assists Ben</label><input type="number" min="0" id="fin_a" inputmode="numeric" value="0"></div></div><div class="err" id="finerr" role="alert"></div><div class="row" style="margin-top:8px"><button class="btn pri" data-finok="${esc(u.id)}" type="button">Wedstrijd afronden</button><button class="btn" data-fincancel="1" type="button">Annuleer</button></div>`
       :`<div class="row" style="margin-top:10px"><label class="uptime">Aanvang <input type="time" data-uptime="${esc(u.id)}" value="${esc(u.time||'')}"></label><button class="btn pri" data-fin="${esc(u.id)}" type="button">Uitslag invullen</button><button class="btn" data-delup="${esc(u.id)}" type="button">Verwijder</button></div>`}
   </div>`; }).join('');
 }
+function teamForm(st,t){ return (st.log||[]).filter(e=>e.a===t||e.b===t||e.t===t).map(e=>{ if(e.t) return {r:e.r,s:'',o:''};
+  const me=e.a===t, f=me?e.ga:e.gb, x=me?e.gb:e.ga, o=me?e.b:e.a; return {r:f>x?'W':f<x?'V':'G',s:f+'–'+x,o:o==='own'?'Alliance':o}; }).slice(-5); }
+function formRow(team){ const st=curStand(); if(!st||!st.rows.some(r=>r.t===team)) return '';
+  const F=teamForm(st,team), slots=Array.from({length:5},(_,i)=>F[i]?`<span class="vb ${F[i].r}" title="${esc((F[i].s?F[i].s+' ':'')+(F[i].o?'tegen '+F[i].o:''))}"><b>${F[i].r}</b>${F[i].s?`<small>${esc(F[i].s)}</small>`:''}</span>`:'<span class="vb leeg"></span>').join('');
+  return `<div class="oform"><div class="badge">Vorm ${esc(dn(team))} in fase ${st.fase}${F.length?` · laatste ${F.length}`:' · nog geen uitslagen'}</div><div class="vorm vol">${slots}</div></div>`; }
 function renderHomeRow(){
   const L5=S.matches.slice().sort(chron).slice(-5), st=curStand();
   const vorm=L5.length?`<div class="card hv"><h3>Vorm <span class="badge">laatste ${L5.length}</span></h3><div class="vorm">${L5.map(m=>`<span class="vb ${res(m)}" title="${esc(m.gf+'–'+m.ga+' tegen '+dn(m.opp))}"><b>${res(m)}</b><small>${esc(m.gf+'–'+m.ga)}</small></span>`).join('')}</div><p class="note" style="margin:8px 0 0">Links de oudste, rechts de laatste wedstrijd.</p></div>`:'';
@@ -612,6 +619,7 @@ function commit(msg,withLogos){
 /* eigen competitiewedstrijd telt automatisch mee in de stand van die fase */
 function standFor(m){ if(!m||m.kind!=='competitie'||!ownTeam(m)||!m.date) return null; const F=(FASES[m.season]||[]).find(F=>m.date>=F.from&&m.date<=F.to); if(!F) return null; const st=standOf(m.season,F.f); return st&&st.rows.some(r=>r.t==='own')&&st.rows.some(r=>r.t===m.opp)?st:null; }
 function applyResult(st,m,sg){ const A=st.rows.find(r=>r.t==='own'), O=st.rows.find(r=>r.t===m.opp);
+  st.log=(st.log||[]).filter(e=>e.id!==m.id); if(sg>0) st.log.push({id:m.id,a:'own',b:m.opp,ga:m.gf,gb:m.ga,d:m.date});
   [[A,m.gf,m.ga],[O,m.ga,m.gf]].forEach(([r,f,a])=>{ r.g+=sg; r.gf+=sg*f; r.ga+=sg*a; if(f>a) r.w+=sg; else if(f<a) r.l+=sg; else r.d+=sg; });
   const d=new Date(); st.updated=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function matchSideEffects(old,m){ let note='';
@@ -1031,9 +1039,9 @@ document.addEventListener('click', async e=>{
   if(t.id==='suAdd'){ const st=S.standen.find(x=>x.id===standSel)||curStand(); if(!st) return; const h=+$('#su_h').value, a=+$('#su_a').value, hv=$('#su_hg').value, av=$('#su_ag').value, er=$('#suerr');
     if(h===a){ er.textContent='Kies twee verschillende ploegen.'; return; } if(hv===''||av===''){ er.textContent='Vul beide doelpunten in.'; return; }
     const hg=Math.max(0,Math.floor(+hv)), ag=Math.max(0,Math.floor(+av)), rows=st.rows.map(r=>({...r})), H=rows[h], A=rows[a];
-    H.g++; A.g++; H.gf+=hg; H.ga+=ag; A.gf+=ag; A.ga+=hg; if(hg>ag){ H.w++; A.l++; } else if(hg<ag){ A.w++; H.l++; } else { H.d++; A.d++; }
+    H.g++; A.g++; H.gf+=hg; H.ga+=ag; A.gf+=ag; A.ga+=hg; const today_=new Date(); var LOG=(st.log||[]).concat([{a:H.t,b:A.t,ga:hg,gb:ag,d:today_.toISOString().slice(0,10)}]); if(hg>ag){ H.w++; A.l++; } else if(hg<ag){ A.w++; H.l++; } else { H.d++; A.d++; }
     const d=new Date(), up=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    if(await guarded(()=>api.saveStand({...st,rows,updated:up}))){ toast(`${teamName(H)} – ${teamName(A)} ${hg}–${ag} verwerkt.`); standEdit=true; renderStand(); } return; }
+    if(await guarded(()=>api.saveStand({...st,rows,log:LOG,updated:up}))){ toast(`${teamName(H)} – ${teamName(A)} ${hg}–${ag} verwerkt.`); standEdit=true; renderStand(); } return; }
   if(t.id==='partyClose'){ $('#party').hidden=true; return; }
   if(t.dataset.goto){ if(t.dataset.goto==='seizoen'){ seasonView=null; faseView=null; renderSeasons(); } if(t.dataset.goto==='wedstrijden'){ filt={season:'all',kind:'all',q:''}; renderMatches(); } setTab(t.dataset.goto); window.scrollTo({top:0}); return; }
   if(t.dataset.upopen){ openUp = openUp===t.dataset.upopen? null : t.dataset.upopen; return renderAgenda(); }
