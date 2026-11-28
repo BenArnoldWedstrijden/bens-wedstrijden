@@ -718,7 +718,7 @@ function matchCard(m, withActs=true){
   const type = m.kind==='toernooi' ? ((S.tours.find(t=>t.id===m.tour)||{}).name||'Toernooi')+(m.type==='invallen'?' – toernooi – invallen'+(m.team?' ('+m.team+')':''):'') : (m.type==='invallen' ? 'Competitie – invallen'+(m.team?' ('+m.team+')':'') : /klasse/i.test(m.type||'') ? 'Competitie – '+m.type : (m.type||'Competitie'));
   return `<div class="mc ${res(m)}"><div class="mc-top"><span>${fmtDate(m.date)}</span><span>${esc(type)}</span><span class="sp"></span><span class="chip ${res(m)}">${res(m)}</span></div>
     <div class="mc-main">${home?own:opp}<div class="big">${score}</div>${home?opp:own}</div>
-    <div class="mc-foot">${balls}${trackA(m)&&m.assists?`<span class="ast"><span class="balls">${'👟'.repeat(m.assists)}</span> ${m.assists} ${m.assists===1?'assist':'assists'}</span>`:''}${m.note?`<span>${esc(m.note)}</span>`:''}<span class="sp"></span>${withActs?`<button class="btn sm" data-edit="${esc(m.id)}">Wijzig</button><button class="btn sm danger" data-del="${esc(m.id)}">Verwijder</button>`:''}</div></div>`;
+    <div class="mc-foot">${balls}${trackA(m)&&m.assists?`<span class="balls" title="${m.assists} ${m.assists===1?'assist':'assists'} van Ben" aria-label="${m.assists} ${m.assists===1?'assist':'assists'} van Ben">${'👟'.repeat(m.assists)}</span>`:''}${m.note?`<span>${esc(m.note)}</span>`:''}<span class="sp"></span>${withActs?`<button class="btn sm" data-edit="${esc(m.id)}">Wijzig</button><button class="btn sm danger" data-del="${esc(m.id)}">Verwijder</button>`:''}</div></div>`;
 }
 function renderMatches(){
   const seasons=[...new Set(S.matches.map(m=>m.season))].sort((a,b)=>seasonOrder(b)-seasonOrder(a));
