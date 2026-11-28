@@ -303,10 +303,10 @@ function faseLabel(s,F){
   if(!k){ const st=standOf(s,F.f), mm=st&&(st.title||'').match(/(\d)e klasse/i); if(mm) k=mm[1]; }
   return `Fase ${F.f}`+(k?` – ${k}e klasse`:'');
 }
-/* stand sorteren zoals de KNVB: minste verliespunten, dan meeste punten, doelsaldo, meeste doelpunten voor */
+/* stand sorteren zoals de KNVB: meeste punten, bij gelijke punten minste wedstrijden, dan doelsaldo, meeste doelpunten voor */
 function standRows(st){
   const R=(st.rows||[]).map((r,i)=>({...r,i,p:3*r.w+r.d,lost:3*r.g-(3*r.w+r.d),sd:r.gf-r.ga}));
-  R.sort((a,b)=>a.lost-b.lost||b.p-a.p||b.sd-a.sd||b.gf-a.gf||a.i-b.i);
+  R.sort((a,b)=>b.p-a.p||a.g-b.g||b.sd-a.sd||b.gf-a.gf||a.i-b.i);
   R.forEach((r,i)=>r.pos=i+1); return R;
 }
 function curStand(){ const s=curSeason(); const L=S.standen.filter(x=>x.season===s).sort((a,b)=>b.fase-a.fase); return L[0]||null; }
@@ -331,7 +331,7 @@ function renderStand(){
   <p class="note" style="margin-top:0">${esc(st.title||'')} · seizoen ${st.season}${st.updated?' · bijgewerkt '+fmtDate(st.updated):''}</p>
   ${L.length>1?`<div class="row" style="margin-bottom:10px">${L.map(x=>`<button class="btn sm${x.id===st.id?' pri':''}" data-stand="${esc(x.id)}" type="button">Fase ${x.fase}</button>`).join('')}</div>`:''}
   ${standTable(st,false)}
-  <p class="note">Gesorteerd zoals de KNVB: eerst het minste aantal verliespunten, dan punten en doelsaldo. ${standEdit?'Punten en doelsaldo rekent de app zelf uit.':'Elke week een nieuwe stand? Voer hier de uitslagen in.'}</p></div>`;
+  <p class="note">Gesorteerd zoals de KNVB: eerst punten, bij gelijke punten het minste aantal wedstrijden, dan doelsaldo. ${standEdit?'Punten en doelsaldo rekent de app zelf uit.':'Elke week een nieuwe stand? Voer hier de uitslagen in.'}</p></div>`;
 }
 /* ---------- feestmoment ---------- */
 const CONF=['#0C110D','#16883F','#2FB45B','#D4AF37','#FFD43B','#B8860B'];
