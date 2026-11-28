@@ -295,6 +295,7 @@ const FASES = {'26/27':[
 const tourWon = id => { const t=S.tours.find(x=>x.id===id); return !!(t&&t.won) || S.matches.some(m=>m.tour===id&&/beker gewonnen/i.test(m.note||'')); };
 const curSeason = () => S.matches.reduce((a,m)=>!a||seasonOrder(m.season)>seasonOrder(a)?m.season:a, '');
 const faseMatches = (s,F) => S.matches.filter(m=>m.season===s && m.kind==='competitie' && m.date && m.date>=F.from && m.date<=F.to);
+const cat = m => m.kind==='toernooi'?'toernooi':m.type==='Oefenwedstrijd'?'oefen':m.type==='invallen'?'inval':'competitie';
 const ownTeam = m => m.type!=='invallen' && m.type!=='Oefenwedstrijd';
 const standOf = (s,f) => S.standen.find(x=>x.season===s && +x.fase===+f);
 function faseLabel(s,F){
@@ -473,13 +474,13 @@ function renderSeasons(){
   const el=$('#p-seizoen');
   if(seasonView&&FASES[seasonView]){ el.innerHTML=renderSeasonDetail(seasonView); return; }
   const seasons=[...new Set(S.matches.map(m=>m.season))].sort((a,b)=>seasonOrder(b)-seasonOrder(a)), curS=seasons[0];
-  const rows=seasons.map(s=>{ const all=S.matches.filter(m=>m.season===s), c=rec(all.filter(m=>m.kind==='competitie')), t=rec(all.filter(m=>m.kind==='toernooi')), r=seasonStats(all), cl=!!FASES[s];
-    return `<tr class="${s===curS?'cur':''}${cl?' click':''}"${cl?` data-sv="${s}" role="button" tabindex="0"`:''}><td><b>${s}</b>${s===curS?' <span class="live"><i></i>Bezig</span>':''}${cl?' <span class="badge">fases →</span>':''}</td><td>${r.n}<div class="badge">${c.n}+${t.n}</div></td><td>${r.g}<div class="badge">${c.g}+${t.g}</div></td><td>${r.ast==null?'<span class="na" title="niet bijgehouden">–</span>':r.ast}</td><td>${(()=>{const k=S.tours.filter(t=>t.season===s&&tourWon(t.id)).length; return k?k+' 🏆':'0';})()}</td><td>${dec(r.avg)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}–${r.ga}</td><td class="${cls(r.saldo)}">${sgn(r.saldo)}</td></tr>`; }).join('');
-  const T=seasonStats(S.matches), C=rec(S.matches.filter(m=>m.kind==='competitie')), To=rec(S.matches.filter(m=>m.kind==='toernooi'));
+  const rows=seasons.map(s=>{ const all=S.matches.filter(m=>m.season===s), c=rec(all.filter(m=>cat(m)==='competitie')), o=rec(all.filter(m=>cat(m)==='oefen')), v=rec(all.filter(m=>cat(m)==='inval')), t=rec(all.filter(m=>m.kind==='toernooi')), r=seasonStats(all), cl=!!FASES[s];
+    return `<tr class="${s===curS?'cur':''}${cl?' click':''}"${cl?` data-sv="${s}" role="button" tabindex="0"`:''}><td><b>${s}</b>${s===curS?' <span class="live"><i></i>Bezig</span>':''}${cl?' <span class="badge">fases →</span>':''}</td><td>${r.n}<div class="badge">${c.n}+${o.n}+${v.n}+${t.n}</div></td><td>${r.g}<div class="badge">${c.g}+${o.g}+${v.g}+${t.g}</div></td><td>${r.ast==null?'<span class="na" title="niet bijgehouden">–</span>':r.ast}</td><td>${(()=>{const k=S.tours.filter(t=>t.season===s&&tourWon(t.id)).length; return k?k+' 🏆':'0';})()}</td><td>${dec(r.avg)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}–${r.ga}</td><td class="${cls(r.saldo)}">${sgn(r.saldo)}</td></tr>`; }).join('');
+  const T=seasonStats(S.matches), C=rec(S.matches.filter(m=>cat(m)==='competitie')), O=rec(S.matches.filter(m=>cat(m)==='oefen')), V=rec(S.matches.filter(m=>cat(m)==='inval')), To=rec(S.matches.filter(m=>m.kind==='toernooi'));
   el.innerHTML = seasonChart()+`<div class="card"><h2>Per seizoen</h2><div class="scroll"><table>
     <thead><tr><th>Seizoen</th><th>Wedstr.</th><th>Goals Ben</th><th>Assists</th><th>Bekers</th><th>Gem.</th><th>W</th><th>G</th><th>V</th><th>Doelpunten</th><th>Saldo</th></tr></thead>
-    <tbody>${rows}<tr class="tot"><td>Totaal</td><td>${T.n}<div class="badge">${C.n}+${To.n}</div></td><td>${T.g}<div class="badge">${C.g}+${To.g}</div></td><td>${T.ast==null?'–':T.ast+'*'}</td><td>${S.tours.filter(t=>tourWon(t.id)).length} 🏆</td><td>${dec(T.avg)}</td><td>${T.w}</td><td>${T.d}</td><td>${T.l}</td><td>${T.gf}–${T.ga}</td><td class="${cls(T.saldo)}">${sgn(T.saldo)}</td></tr></tbody></table></div>
-    <p class="note">Onder wedstrijden en goals: competitie + toernooien. W = winst, G = gelijk, V = verloren. Gem. = goals Ben per wedstrijd. <b>Assists</b> worden pas bijgehouden vanaf seizoen 26/27; een streepje (–) betekent "niet bijgehouden", niet nul. *Totaal assists = alleen 26/27. Bekers = gewonnen toernooien. Tik op een seizoen met "fases →" voor de fases.</p></div>`;
+    <tbody>${rows}<tr class="tot"><td>Totaal</td><td>${T.n}<div class="badge">${C.n}+${O.n}+${V.n}+${To.n}</div></td><td>${T.g}<div class="badge">${C.g}+${O.g}+${V.g}+${To.g}</div></td><td>${T.ast==null?'–':T.ast+'*'}</td><td>${S.tours.filter(t=>tourWon(t.id)).length} 🏆</td><td>${dec(T.avg)}</td><td>${T.w}</td><td>${T.d}</td><td>${T.l}</td><td>${T.gf}–${T.ga}</td><td class="${cls(T.saldo)}">${sgn(T.saldo)}</td></tr></tbody></table></div>
+    <p class="note">Onder wedstrijden en goals: competitie + oefen + invallen + toernooien. W = winst, G = gelijk, V = verloren. Gem. = goals Ben per wedstrijd. <b>Assists</b> worden pas bijgehouden vanaf seizoen 26/27; een streepje (–) betekent "niet bijgehouden", niet nul. *Totaal assists = alleen 26/27. Bekers = gewonnen toernooien. Tik op een seizoen met "fases →" voor de fases.</p></div>`;
 }
 function statRow(label,L,attr){ const r=seasonStats(L);
   return `<tr class="${attr?'click':''}"${attr||''}><td><b>${label}</b>${attr?' <span class="badge">→</span>':''}</td><td>${r.n}</td><td>${r.g}</td><td>${r.ast==null?'–':r.ast}</td><td>${r.n?dec(r.avg):'–'}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}–${r.ga}</td><td class="${cls(r.saldo)}">${r.n?sgn(r.saldo):'–'}</td></tr>`; }
@@ -492,7 +493,7 @@ function renderSeasonDetail(s){
     const isT=faseView==='t', F=isT?null:FS.find(x=>x.f===+faseView), L=(isT?tours:faseMatches(s,F)).slice().sort((a,b)=>chron(b,a)), st=isT?null:standOf(s,F.f);
     const title=isT?'Toernooien':faseLabel(s,F);
     return back+`<div class="card"><h2>${esc(title)} <span class="badge">seizoen ${s}</span></h2>${isT?'':`<p class="note" style="margin-top:0">${fmtDate(F.from)} t/m ${fmtDate(F.to)} · competitie, invalbeurten en oefenwedstrijden</p>`}
-      <div class="scroll"><table>${statHead}<tbody>${statRow('Totaal',L)}${isT?'':statRow('Eigen team',L.filter(ownTeam))+(L.some(m=>m.type==='invallen')?statRow('Invallen',L.filter(m=>m.type==='invallen')):'')+(L.some(m=>m.type==='Oefenwedstrijd')?statRow('Oefen',L.filter(m=>m.type==='Oefenwedstrijd')):'')}</tbody></table></div></div>
+      <div class="scroll"><table>${statHead}<tbody>${isT?statRow('Totaal',L):statRow('Competitie',L.filter(m=>cat(m)==='competitie'))+statRow('Oefen',L.filter(m=>cat(m)==='oefen'))+statRow('Invallen',L.filter(m=>cat(m)==='inval'))+statRow('Totaal',L).replace('<tr class=""','<tr class="tot"')}</tbody></table></div></div>
       ${st?`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Stand</h2><button class="btn sm" data-stand="${esc(st.id)}" type="button">Bijwerken / groot →</button></div><p class="note" style="margin-top:0">${esc(st.title||'')}${st.updated?' · bijgewerkt '+fmtDate(st.updated):''}</p>${standTable(st,false)}</div>`:(isT?'':'<div class="card"><p class="note" style="margin:0">Nog geen stand voor deze fase. </p></div>')}
       ${L.length?L.map(m=>matchCard(m)).join(''):'<div class="card empty">Nog geen wedstrijden in deze fase.</div>'}`;
   }
@@ -668,10 +669,10 @@ async function exportJson(){
 /* ---------- weergave ---------- */
 const tile=(k,v,s,c='',big=false,go='')=>`<div class="tile ${big?'hero ':''}${c}"${go?` data-goto="${go}" role="button" tabindex="0" title="Open ${go}"`:''}><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
 function renderTiles(){
-  const r=rec(S.matches), t=rec(S.matches.filter(m=>m.kind==='toernooi')), c=rec(S.matches.filter(m=>m.kind==='competitie'));
+  const r=rec(S.matches), t=rec(S.matches.filter(m=>m.kind==='toernooi')), c=rec(S.matches.filter(m=>cat(m)==='competitie')), o=rec(S.matches.filter(m=>cat(m)==='oefen')), v=rec(S.matches.filter(m=>cat(m)==='inval'));
   $('#tilesMain').innerHTML =
-    tile('Wedstrijden',r.n,`${c.n} competitie · ${t.n} toernooi`,'',true,'wedstrijden')+
-    tile('Goals Ben',r.g,`${c.g} competitie · ${t.g} toernooi`,'',true,'wedstrijden')+
+    tile('Wedstrijden',r.n,`${c.n} competitie · ${o.n} oefen · ${v.n} inval · ${t.n} toernooi`,'',true,'wedstrijden')+
+    tile('Goals Ben',r.g,`${c.g} competitie · ${o.g} oefen · ${v.g} inval · ${t.g} toernooi`,'',true,'wedstrijden')+
     tile('Goals per wedstrijd',dec(r.avg),'gemiddeld','',true)+
     tile('Tegenstanders',new Set(S.matches.map(m=>m.opp).filter(o=>o!==OWN)).size,'verschillende clubs','',true,'tegenstanders');
   $('#tilesSub').innerHTML =
@@ -701,11 +702,11 @@ function matchCard(m, withActs=true){
 }
 function renderMatches(){
   const seasons=[...new Set(S.matches.map(m=>m.season))].sort((a,b)=>seasonOrder(b)-seasonOrder(a));
-  let list=S.matches.filter(m=>(filt.season==='all'||m.season===filt.season)&&(filt.kind==='all'||m.kind===filt.kind)&&(!filt.q||(m.opp+' '+dn(m.opp)+' '+(m.oppRaw||'')).toLowerCase().includes(filt.q.toLowerCase())));
+  let list=S.matches.filter(m=>(filt.season==='all'||m.season===filt.season)&&(filt.kind==='all'||cat(m)===filt.kind)&&(!filt.q||(m.opp+' '+dn(m.opp)+' '+(m.oppRaw||'')).toLowerCase().includes(filt.q.toLowerCase())));
   list.sort((a,b)=>chron(b,a));
   let html=`<div class="toolbar">
     <select id="fs" aria-label="Seizoen"><option value="all">Alle seizoenen</option>${seasons.map(s=>`<option ${filt.season===s?'selected':''}>${s}</option>`).join('')}</select>
-    <select id="fk" aria-label="Soort"><option value="competitie" ${filt.kind==='competitie'?'selected':''}>Competitie</option><option value="toernooi" ${filt.kind==='toernooi'?'selected':''}>Toernooi</option><option value="all" ${filt.kind==='all'?'selected':''}>Alles</option></select>
+    <select id="fk" aria-label="Soort"><option value="competitie" ${filt.kind==='competitie'?'selected':''}>Competitie</option><option value="oefen" ${filt.kind==='oefen'?'selected':''}>Oefen</option><option value="inval" ${filt.kind==='inval'?'selected':''}>Invallen</option><option value="toernooi" ${filt.kind==='toernooi'?'selected':''}>Toernooi</option><option value="all" ${filt.kind==='all'?'selected':''}>Alles</option></select>
     <input id="fq" type="search" placeholder="Zoek tegenstander" value="${esc(filt.q)}"></div>`;
   const r=rec(list);
   html+=`<p class="note" style="margin:0 0 4px">${r.n} wedstrijden · ${r.w} W · ${r.d} G · ${r.l} V · saldo ${sgn(r.saldo)} · ${r.g} goals Ben (${dec(r.avg)} per wedstrijd)</p>`;
@@ -825,7 +826,7 @@ function buildFacts(){
   if(H.length) add('thuis',1,'Thuis',`Ben scoort in <b>thuiswedstrijden</b> gemiddeld <b>${dec(avgG(H))}</b> doelpunt per wedstrijd.`);
   if(U.length) add('uit',1,'Uit',`Ben scoort in <b>uitwedstrijden</b> gemiddeld <b>${dec(avgG(U))}</b> doelpunt per wedstrijd.`);
   /* toernooi vs competitie */
-  const T=M.filter(m=>m.kind==='toernooi'), Co=M.filter(m=>m.kind==='competitie');
+  const T=M.filter(m=>m.kind==='toernooi'), Co=M.filter(m=>cat(m)==='competitie');
   if(T.length&&Co.length){ const a=avgG(T), b=avgG(Co); add('tc',1,'Toernooien',`Ben scoort op <b>toernooien</b> ${a>b?'<b>vaker</b>':a<b?'<b>minder vaak</b>':'<b>even vaak</b>'} dan in de competitie: <b>${dec(a)}</b> tegen <b>${dec(b)}</b> per wedstrijd.`); }
   /* mijlpalen */
   let c=0, at={}; C.forEach((m,i)=>{ const c0=c; c+=m.goals||0; for(const k of [100,200,300,400,500]) if(c0<k&&c>=k&&!at[k]) at[k]={i:i+1,m}; });
@@ -834,7 +835,7 @@ function buildFacts(){
   /* totaal gescoord */
   add('tot',1,'Doelpunten',`In wedstrijden waarin Ben op het veld stond, is al <b>${(GF+GA).toLocaleString('nl-NL')}</b> keer gescoord.`);
   /* eerste / tweede seizoenshelft */
-  let h1=0,h2=0; for(const s of [...new Set(C.map(m=>m.season))]){ const L=C.filter(m=>m.season===s&&m.kind==='competitie'&&m.type!=='Oefenwedstrijd'), k=Math.floor(L.length/2); h1+=sumG(L.slice(0,k)); h2+=sumG(L.slice(k)); }
+  let h1=0,h2=0; for(const s of [...new Set(C.map(m=>m.season))]){ const L=C.filter(m=>m.season===s&&cat(m)==='competitie'), k=Math.floor(L.length/2); h1+=sumG(L.slice(0,k)); h2+=sumG(L.slice(k)); }
   if(h1+h2) add('helft',1,'Competitie',`Ben maakte <b>${pct(h1,h1+h2)}%</b> van zijn competitiegoals in de <b>eerste seizoenshelft</b>${h1>h2?' en is dus een vroege starter':h1<h2?' en komt dus pas echt los in de tweede helft':''}.`);
   /* Haarlem */
   const Hb=M.filter(m=>HAARLEM.has(m.opp)), Rb=M.filter(m=>!HAARLEM.has(m.opp));
