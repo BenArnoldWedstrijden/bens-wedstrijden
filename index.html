@@ -530,7 +530,8 @@ const plekTxt=pos=>Object.keys(pos).map(Number).sort((a,b)=>a-b).filter(k=>pos[k
 function scenarioFacts(add,FF){
   const cs=curSeason(); S.standen.filter(st=>st.season===cs).forEach(st=>{ const sc=scenarios(st); if(!sc) return;
     const nm=t=>t==='own'?'Alliance':esc(dn(t)), mx=Object.keys(sc.pos).sort((a,b)=>sc.pos[b]-sc.pos[a])[0];
-    add('scen'+st.id,1,'Scenario',`${sc.done?`Alliance is klaar in fase ${st.fase} met <b>${sc.own.p} punten</b>, maar de anderen spelen nog ${sc.rem.length} ${sc.rem.length===1?'wedstrijd':'wedstrijden'}.`:`Nog ${sc.rem.length} wedstrijden in fase ${st.fase}.`} Alliance eindigt het vaakst op <b>plek ${mx}</b>. Alle kansen: ${plekTxt(sc.pos)}.`);
+    const rest=Object.keys(sc.pos).map(Number).filter(k=>k!==+mx&&sc.pos[k]>=0.005).sort((a,b)=>a-b).map(k=>`plek ${k} (${pctTxt(sc.pos[k])})`);
+    add('scen'+st.id,1,'Scenario',`${sc.done?`Alliance is klaar in fase ${st.fase} met <b>${sc.own.p} punten</b>, maar er ${sc.rem.length===1?'wordt':'worden'} nog ${sc.rem.length} ${sc.rem.length===1?'wedstrijd':'wedstrijden'} gespeeld.`:`In fase ${st.fase} ${sc.rem.length===1?'wordt':'worden'} nog ${sc.rem.length} ${sc.rem.length===1?'wedstrijd':'wedstrijden'} gespeeld.`} Alliance eindigt hopelijk op <b>plek ${mx}</b> (${pctTxt(sc.pos[mx])} kans).${rest.length?' '+rest.map((x,i)=>i?x:x[0].toUpperCase()+x.slice(1)).join(', ')+'.':''}`);
     FF[FF.length-1].scen=true;
     sc.rem.forEach(([a,b],i)=>{ ['h','d','a'].forEach(k=>{ const d=sc.by[i][k], s=Object.values(d).reduce((x,y)=>x+y,0); if(s<0.02) return;
       const m=Object.keys(d).sort((x,y)=>d[y]-d[x])[0]; if(+m===+mx&&d[m]/s<0.9) return;
