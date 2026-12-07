@@ -182,6 +182,10 @@ canvas.burst{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z
 .popbox{position:relative;background:var(--card);border-radius:16px;padding:34px 14px 14px;width:min(480px,100%);box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .popbox .mc{margin:0}.popx{position:absolute;top:6px;right:10px;background:none;border:0;font-size:26px;line-height:1;color:var(--muted);cursor:pointer}
 .popast{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:13px}
+.tprog{margin-top:12px;display:grid;gap:10px}.tmatch{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.tmatch .tt{font:700 15px var(--f-head);color:var(--green-ink)}.tteams{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.tteams .vs{color:var(--muted)}
+.tstat{font-size:13px;color:var(--muted)}.nieuw{display:inline-block;background:#FFD43B;color:#0C110D;font-weight:700;border-radius:999px;padding:2px 10px}
+table.scen td:first-child{text-align:left;white-space:normal}table.scen td:last-child{text-align:left;white-space:normal}tr.schead td{background:var(--soft);text-align:left}
 /* weetje */
 .wjd{margin-top:18px;position:relative;border-radius:18px;padding:20px 18px 16px;background:radial-gradient(circle at 88% 15%,rgba(255,212,59,.35) 0,transparent 38%),linear-gradient(135deg,#0C110D 0%,#123d20 55%,#16883F 100%);color:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(22,136,63,.28)}
 .wjd[hidden]{display:none}
@@ -339,7 +343,7 @@ function renderStand(){
   <p class="note" style="margin-top:0">${esc(st.title||'')} · seizoen ${st.season}${st.updated?' · bijgewerkt '+fmtDate(st.updated):''}</p>
   ${L.length>1?`<div class="row" style="margin-bottom:10px">${L.map(x=>`<button class="btn sm${x.id===st.id?' pri':''}" data-stand="${esc(x.id)}" type="button">Fase ${x.fase}</button>`).join('')}</div>`:''}
   ${standTable(st,false)}
-  <p class="note">Gesorteerd zoals de KNVB: eerst punten, bij gelijke punten het minste aantal wedstrijden, dan doelsaldo. ${standEdit?'Punten en doelsaldo rekent de app zelf uit.':'Elke week een nieuwe stand? Voer hier de uitslagen in.'}</p></div>`;
+  <p class="note">Gesorteerd zoals de KNVB: eerst punten, bij gelijke punten het minste aantal wedstrijden, dan doelsaldo. ${standEdit?'Punten en doelsaldo rekent de app zelf uit.':'Elke week een nieuwe stand? Voer hier de uitslagen in.'}</p></div>`+(standEdit?'':scenarioCard(st));
 }
 /* ---------- feestmoment ---------- */
 const CONF=['#0C110D','#16883F','#2FB45B','#D4AF37','#FFD43B','#B8860B'];
@@ -448,32 +452,53 @@ function factsHtml(n,excl){
     const l=ms[ms.length-1];
     L.push(`Laatste wedstrijd: seizoen ${l.season}${l.date?' ('+fmtDate(l.date)+')':''}${l.kind==='toernooi'?', toernooi':''}, uitslag ${l.gf}-${l.ga} (${res(l)==='W'?'winst':res(l)==='V'?'verlies':'gelijk'})${l.goals?`, Ben scoorde ${l.goals}`:''}.`);
   }
-  return `<div class="facts"><div class="fh">${oppLogo(n,36)}<b>Weetjes over ${esc(n)}</b></div><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  return `<div class="facts"><div class="fh">${oppLogo(n,36)}<b>Weetjes over ${esc(dn(n))}</b></div><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
 }
 function oppFacts(){
   const box=$('#oppFacts'); if(!box) return; const raw=$('#f_opp').value.trim(), n=normOpp(raw);
   box.innerHTML = (!raw||!n||n===OWN)? '' : factsHtml(n, editing);
 }
 function standPos(team){ const st=curStand(); if(!st) return null; const r=standRows(st).find(x=>x.t===team); return r?{pos:r.pos,n:st.rows.length,f:st.fase}:null; }
+function oppRecord(opp){ const L=S.matches.filter(m=>m.opp===opp); if(!L.length) return null; const r=rec(L); return r; }
+function oppLine(opp){ const r=oppRecord(opp);
+  if(!r) return `<span class="nieuw">Nieuwe tegenstander!</span>`;
+  return `${r.n}× gespeeld · ${r.w}W ${r.d}G ${r.l}V · ${r.g?'⚽'.repeat(Math.min(r.g,8))+(r.g>8?' '+r.g:''):'Ben scoorde nog niet'}`; }
+function upCard(u,feat,key,show,un){ const sp=standPos(u.opp), wh=u.home===true?'Thuis':u.home===false?'Uit':'';
+  return `<div class="card up${feat?' feat':''}" data-uid="${esc(u.id)}">
+    ${feat?`<div class="feath">Volgende wedstrijd${un?' · '+un:''}</div>`:''}
+    <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${oppLogo(u.opp,feat?60:48)}<div class="nm">${esc(dn(u.opp))}<div class="when">${fmtDate(u.date)}${u.time?' · <b>'+esc(u.time)+' uur</b>':''}${wh?' · '+wh:''}${u.type?' · '+esc(u.type):''}${sp?` · nr. ${sp.pos} van ${sp.n} in fase ${sp.f}`:''}</div></div><span class="badge">${show?'Verberg':'Weetjes'}</span></div>
+    ${formRow(u.opp,u)}
+    ${u.note?`<p class="note" style="margin:8px 0 0">${esc(u.note)}</p>`:''}
+    ${show?factsHtml(u.opp):''}
+    ${finBlock(u)}
+  </div>`; }
+function finBlock(u){ return finUp===u.id?`<div class="fin"><div><label>Alliance</label><input type="number" min="0" id="fin_gf" inputmode="numeric"></div><div><label>Tegenstander</label><input type="number" min="0" id="fin_ga" inputmode="numeric"></div><div><label>Goals Ben</label><input type="number" min="0" id="fin_g" inputmode="numeric" value="0"></div><div><label>Assists Ben</label><input type="number" min="0" id="fin_a" inputmode="numeric" value="0"></div></div><div class="err" id="finerr" role="alert"></div><div class="row" style="margin-top:8px"><button class="btn pri" data-finok="${esc(u.id)}" type="button">Wedstrijd afronden</button><button class="btn" data-fincancel="1" type="button">Annuleer</button></div>`
+      :`<div class="row" style="margin-top:10px"><label class="uptime">Aanvang <input type="time" data-uptime="${esc(u.id)}" value="${esc(u.time||'')}"></label><button class="btn pri" data-fin="${esc(u.id)}" type="button">Uitslag invullen</button><button class="btn" data-delup="${esc(u.id)}" type="button">Verwijder</button></div>`; }
+function tourCard(tid,L,feat,un){ const t=S.tours.find(x=>x.id===tid)||{name:'Toernooi',club:''}, key=(feat?'-':'')+'t'+tid, show=feat?openUp!==key:openUp===key;
+  L=L.slice().sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const nieuw=L.filter(u=>!oppRecord(u.opp)).length;
+  return `<div class="card up tourup${feat?' feat':''}">
+    ${feat?`<div class="feath">Volgende wedstrijd · toernooi${un?' · '+un:''}</div>`:''}
+    <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${t.club&&t.club!==OWN?oppLogo(t.club,feat?60:48):ownLogo(feat?60:48)}<div class="nm">🏆 ${esc(t.name)}<div class="when">${fmtDate(L[0].date)} · ${L.length} wedstrijden${L[0].time?` · eerste om <b>${esc(L[0].time)} uur</b>`:''}${nieuw?` · ${nieuw} nieuwe ${nieuw===1?'tegenstander':'tegenstanders'}`:''}</div></div><span class="badge">${show?'Verberg':'Programma'}</span></div>
+    ${show?`<div class="tprog">${L.map(u=>`<div class="tmatch"><div class="tt">${esc(u.time||'')}</div><div class="tteams">${u.home===false?`${oppLogo(u.opp,30)}<b>${esc(dn(u.opp))}</b><span class="vs">–</span>${ownLogo(30)}<span>Alliance</span>`:`${ownLogo(30)}<span>Alliance</span><span class="vs">–</span>${oppLogo(u.opp,30)}<b>${esc(dn(u.opp))}</b>`}</div><div class="tstat">${oppLine(u.opp)}</div>${finBlock(u)}</div>`).join('')}</div>`:''}
+  </div>`; }
 function renderAgenda(){
-  const el=$('#p-agenda'); const ups=S.upcoming.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const el=$('#p-agenda'); const ups=S.upcoming.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
   if(!ups.length){ el.innerHTML='<div class="card"><p class="note" style="margin:0">Geen geplande wedstrijden. Kies bij Toevoegen "Gepland (nog geen uitslag)" om een wedstrijd in te plannen.</p></div>'; return; }
   const now=new Date(), td=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const until=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-').map(Number), n=Math.round((Date.UTC(y,m-1,d)-td)/864e5); return n===0?'vandaag':n===1?'morgen':n>1?`over ${n} dagen`:''; };
-  el.innerHTML=ups.map((u,i)=>{ const feat=i===0, key=feat?'-'+u.id:u.id, show=feat?openUp!==key:openUp===key, sp=standPos(u.opp), un=until(u.date);
-    return `<div class="card up${feat?' feat':''}" data-uid="${esc(u.id)}">
-    ${feat?`<div class="feath">Volgende wedstrijd${un?' · '+un:''}</div>`:''}
-    <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${oppLogo(u.opp,feat?60:48)}<div class="nm">${esc(dn(u.opp))}<div class="when">${fmtDate(u.date)}${u.time?' · <b>'+esc(u.time)+' uur</b>':''} · ${u.home===false?'Uit':'Thuis'}${u.type?' · '+esc(u.type):''}${sp?` · nr. ${sp.pos} van ${sp.n} in fase ${sp.f}`:''}</div></div><span class="badge">${show?'Verberg':'Weetjes'}</span></div>
-    ${formRow(u.opp)}
-    ${u.note?`<p class="note" style="margin:8px 0 0">${esc(u.note)}</p>`:''}
-    ${show?factsHtml(u.opp):''}
-    ${finUp===u.id?`<div class="fin"><div><label>Alliance</label><input type="number" min="0" id="fin_gf" inputmode="numeric"></div><div><label>Tegenstander</label><input type="number" min="0" id="fin_ga" inputmode="numeric"></div><div><label>Goals Ben</label><input type="number" min="0" id="fin_g" inputmode="numeric" value="0"></div><div><label>Assists Ben</label><input type="number" min="0" id="fin_a" inputmode="numeric" value="0"></div></div><div class="err" id="finerr" role="alert"></div><div class="row" style="margin-top:8px"><button class="btn pri" data-finok="${esc(u.id)}" type="button">Wedstrijd afronden</button><button class="btn" data-fincancel="1" type="button">Annuleer</button></div>`
-      :`<div class="row" style="margin-top:10px"><label class="uptime">Aanvang <input type="time" data-uptime="${esc(u.id)}" value="${esc(u.time||'')}"></label><button class="btn pri" data-fin="${esc(u.id)}" type="button">Uitslag invullen</button><button class="btn" data-delup="${esc(u.id)}" type="button">Verwijder</button></div>`}
-  </div>`; }).join('');
+  const items=[], seen=new Set();
+  ups.forEach(u=>{ if(u.tour){ if(seen.has(u.tour)) return; seen.add(u.tour); items.push({tour:u.tour,L:ups.filter(x=>x.tour===u.tour)}); } else items.push({u}); });
+  el.innerHTML=items.map((it,i)=>{ const feat=i===0;
+    if(it.tour) return tourCard(it.tour,it.L,feat,until(it.L[0].date));
+    const u=it.u, key=feat?'-'+u.id:u.id, show=feat?openUp!==key:openUp===key; return upCard(u,feat,key,show,until(u.date)); }).join('');
 }
 function teamForm(st,t){ return (st.log||[]).map((e,i)=>({...e,i})).filter(e=>e.a===t||e.b===t||e.t===t).map(e=>{ if(e.t) return {r:e.r,s:'',o:''};
   const me=e.a===t, f=me?e.ga:e.gb, x=me?e.gb:e.ga, o=me?e.b:e.a; return {r:f>x?'W':f<x?'V':'G',s:f+'–'+x,o:o==='own'?'Alliance':o,id:e.id,li:e.i,st:st.id}; }).slice(-5); }
-function formRow(team){ const st=curStand(); if(!st||!st.rows.some(r=>r.t===team)) return '';
+function formRow(team,u){ const st=curStand();
+  if(u&&u.form&&u.form.length){ const G=u.form.slice(-5), sl=Array.from({length:5},(_,i)=>G[i]?`<span class="vb ${G[i]}"><b>${G[i]}</b></span>`:'<span class="vb leeg"></span>').join('');
+    return `<div class="oform"><div class="badge">Vorm ${esc(dn(team))} · laatste ${G.length}</div><div class="vorm vol">${sl}</div></div>`; }
+  if(!st||!st.rows.some(r=>r.t===team)) return '';
   const F=teamForm(st,team), slots=Array.from({length:5},(_,i)=>F[i]?`<span class="vb ${F[i].r}${F[i].s?' klik':''}"${F[i].id&&S.matches.some(m=>m.id===F[i].id)?` data-pm="${esc(F[i].id)}"`:F[i].s?` data-pl="${esc(F[i].st)}|${F[i].li}"`:''}${F[i].s?' role="button" tabindex="0"':''} title="${esc((F[i].s?F[i].s+' ':'')+(F[i].o?'tegen '+F[i].o:''))}"><b>${F[i].r}</b>${F[i].s?`<small>${esc(F[i].s)}</small>`:''}</span>`:'<span class="vb leeg"></span>').join('');
   return `<div class="oform"><div class="badge">Vorm ${esc(dn(team))} in fase ${st.fase}${F.length?` · laatste ${F.length}`:' · nog geen uitslagen'}</div><div class="vorm vol">${slots}</div></div>`; }
 function showPop(html){ const el=$('#pop'); el.innerHTML=`<div class="popbox" role="dialog" aria-modal="true"><button class="popx" id="popClose" type="button" aria-label="Sluiten">×</button>${html}</div>`; el.hidden=false; }
@@ -482,6 +507,47 @@ function popLog(stId,i){ const st=S.standen.find(x=>x.id===stId), e=st&&(st.log|
   showPop(`<div class="mc ${e.ga>e.gb?'W':e.ga<e.gb?'V':'G'}" style="border-left-color:var(--line)"><div class="mc-top"><span>${e.d?fmtDate(e.d):''}</span><span>Fase ${st.fase}</span></div>
     <div class="mc-main"><div class="tm">${lg(e.a)}<span class="tn">${nm(e.a)}</span></div><div class="big">${e.ga}<i>–</i>${e.gb}</div><div class="tm">${lg(e.b)}<span class="tn">${nm(e.b)}</span></div></div>
     <div class="mc-foot"><span>Ben speelde hier niet mee.</span></div></div>`); }
+/* ---------- scenario's: hoe eindigt Alliance, gegeven de wedstrijden die nog open staan ---------- */
+function scenarios(st){
+  const R=st.rows, has=t=>R.some(r=>r.t===t), rem=(st.remaining||[]).filter(([a,b])=>has(a)&&has(b)); if(!rem.length||!has('own')) return null;
+  const tot=R.reduce((s,r)=>s+r.gf,0)/Math.max(1,R.reduce((s,r)=>s+r.g,0))||2, K=2, row=t=>R.find(r=>r.t===t);
+  const att=t=>((row(t).gf+K*tot)/(row(t).g+K))/tot, def=t=>((row(t).ga+K*tot)/(row(t).g+K))/tot;
+  const fac=[1]; for(let k=1;k<12;k++) fac[k]=fac[k-1]*k; const pm=(l,k)=>Math.exp(-l)*Math.pow(l,k)/fac[k];
+  const D=rem.map(([a,b])=>{ const la=tot*att(a)*def(b), lb=tot*att(b)*def(a), o=[]; for(let x=0;x<9;x++) for(let y=0;y<9;y++) o.push([x,y,pm(la,x)*pm(lb,y)]); return o; });
+  const pos={}, by=rem.map(()=>({h:{},d:{},a:{}})), outP=rem.map(()=>({h:0,d:0,a:0}));
+  const evalCombo=(res,p)=>{ const rows=R.map(r=>({...r}));
+    res.forEach(([x,y],i)=>{ const [a,b]=rem[i], A=rows.find(r=>r.t===a), B=rows.find(r=>r.t===b); A.g++; B.g++; A.gf+=x; A.ga+=y; B.gf+=y; B.ga+=x; if(x>y){A.w++;B.l++;} else if(x<y){B.w++;A.l++;} else {A.d++;B.d++;} });
+    const ps=standRows({rows}).find(r=>r.t==='own').pos; pos[ps]=(pos[ps]||0)+p;
+    res.forEach(([x,y],i)=>{ const k=x>y?'h':x<y?'a':'d'; by[i][k][ps]=(by[i][k][ps]||0)+p; outP[i][k]+=p; }); };
+  if(rem.length<=2){ const go=(i,acc,p)=>{ if(i===rem.length) return evalCombo(acc,p); for(const [x,y,q] of D[i]) if(q>1e-6) go(i+1,acc.concat([[x,y]]),p*q); }; go(0,[],1); }
+  else { const N=20000; for(let n=0;n<N;n++){ const res=D.map(o=>{ let r=Math.random(), acc=0; for(const [x,y,q] of o){ acc+=q; if(r<=acc) return [x,y]; } return [0,0]; }); evalCombo(res,1/N); } }
+  const tp=Object.values(pos).reduce((a,b)=>a+b,0); Object.keys(pos).forEach(k=>pos[k]/=tp);
+  return {rem,pos,by,outP,own:standRows(st).find(r=>r.t==='own'),done:row('own').g>=R.length-1};
+}
+const pctTxt=p=>p>=0.995?'100%':p<0.005?'<1%':Math.round(100*p)+'%';
+const plekTxt=pos=>Object.keys(pos).map(Number).sort((a,b)=>a-b).filter(k=>pos[k]>=0.005).map(k=>`plek <b>${k}</b> (${pctTxt(pos[k])})`).join(', ');
+function scenarioFacts(add,FF){
+  const cs=curSeason(); S.standen.filter(st=>st.season===cs).forEach(st=>{ const sc=scenarios(st); if(!sc) return;
+    const nm=t=>t==='own'?'Alliance':esc(dn(t)), mx=Object.keys(sc.pos).sort((a,b)=>sc.pos[b]-sc.pos[a])[0];
+    add('scen'+st.id,1,'Scenario',`${sc.done?`Alliance is klaar in fase ${st.fase} met <b>${sc.own.p} punten</b>, maar de anderen spelen nog ${sc.rem.length} ${sc.rem.length===1?'wedstrijd':'wedstrijden'}.`:`Nog ${sc.rem.length} wedstrijden in fase ${st.fase}.`} Alliance eindigt het vaakst op <b>plek ${mx}</b>. Alle kansen: ${plekTxt(sc.pos)}.`);
+    FF[FF.length-1].scen=true;
+    sc.rem.forEach(([a,b],i)=>{ ['h','d','a'].forEach(k=>{ const d=sc.by[i][k], s=Object.values(d).reduce((x,y)=>x+y,0); if(s<0.02) return;
+      const m=Object.keys(d).sort((x,y)=>d[y]-d[x])[0]; if(+m===+mx&&d[m]/s<0.9) return;
+      const wat=k==='h'?`<b>${nm(a)}</b> wint van ${nm(b)}`:k==='a'?`<b>${nm(b)}</b> wint van ${nm(a)}`:`${nm(a)} en ${nm(b)} gelijkspelen`;
+      const L=Object.keys(d).sort((x,y)=>x-y).map(p=>({p,q:d[p]/s})).filter(x=>x.q>=0.005);
+      add('scen'+st.id+i+k,1,'Scenario',`Als ${wat}, eindigt Alliance ${L.length===1?`op <b>plek ${L[0].p}</b>`:'op '+L.map(x=>`plek <b>${x.p}</b> (${pctTxt(x.q)})`).join(' of ')}. Kans dat het zo gaat: ${pctTxt(s)}.`);
+      FF[FF.length-1].scen=true; }); });
+  });
+}
+function scenarioCard(st){ const sc=scenarios(st); if(!sc) return '';
+  const nm=t=>t==='own'?'Alliance':esc(dn(t));
+  const rows=sc.rem.map(([a,b],i)=>['h','d','a'].map(k=>{ const d=sc.by[i][k], s=Object.values(d).reduce((x,y)=>x+y,0); if(s<0.005) return '';
+    const L=Object.keys(d).sort((x,y)=>x-y).filter(p=>d[p]/s>=0.005).map(p=>`${p}e ${pctTxt(d[p]/s)}`).join(' · ');
+    return `<tr><td>${k==='h'?`${nm(a)} wint`:k==='a'?`${nm(b)} wint`:'Gelijk'}</td><td>${pctTxt(s)}</td><td>${L}</td></tr>`; }).join('')).map((r,i)=>`<tr class="schead"><td colspan="3"><b>${nm(sc.rem[i][0])} – ${nm(sc.rem[i][1])}</b></td></tr>${r}`).join('');
+  return `<div class="card"><h2>Scenario's</h2><p style="margin-top:0">Eindplek Alliance: ${plekTxt(sc.pos)}.</p>
+    <div class="scroll"><table class="scen"><thead><tr><th>Uitslag</th><th>Kans</th><th>Eindplek Alliance</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Kansen berekend uit de doelpunten voor en tegen in deze fase. Bij gelijke punten telt het doelsaldo. De open wedstrijden verdwijnen vanzelf zodra je hun uitslag invoert bij Stand bijwerken.</p></div>`; }
+
 function renderHomeRow(){
   const L5=S.matches.slice().sort(chron).slice(-5), st=curStand();
   const vorm=L5.length?`<div class="card hv"><h3>Vorm <span class="badge">laatste ${L5.length}</span></h3><div class="vorm">${L5.map(m=>`<span class="vb ${res(m)} klik" data-pm="${esc(m.id)}" role="button" tabindex="0" title="${esc(m.gf+'–'+m.ga+' tegen '+dn(m.opp))}"><b>${res(m)}</b><small>${esc(m.gf+'–'+m.ga)}</small></span>`).join('')}</div><p class="note" style="margin:8px 0 0">Links de oudste, rechts de laatste wedstrijd.</p></div>`:'';
@@ -631,7 +697,7 @@ function commit(msg,withLogos){
 /* eigen competitiewedstrijd telt automatisch mee in de stand van die fase */
 function standFor(m){ if(!m||m.kind!=='competitie'||!ownTeam(m)||!m.date) return null; const F=(FASES[m.season]||[]).find(F=>m.date>=F.from&&m.date<=F.to); if(!F) return null; const st=standOf(m.season,F.f); return st&&st.rows.some(r=>r.t==='own')&&st.rows.some(r=>r.t===m.opp)?st:null; }
 function applyResult(st,m,sg){ const A=st.rows.find(r=>r.t==='own'), O=st.rows.find(r=>r.t===m.opp);
-  st.log=(st.log||[]).filter(e=>e.id!==m.id); if(sg>0) st.log.push({id:m.id,a:'own',b:m.opp,ga:m.gf,gb:m.ga,d:m.date});
+  st.log=(st.log||[]).filter(e=>e.id!==m.id); if(sg>0){ st.log.push({id:m.id,a:'own',b:m.opp,ga:m.gf,gb:m.ga,d:m.date}); st.remaining=(st.remaining||[]).filter(([x,y])=>!((x==='own'&&y===m.opp)||(y==='own'&&x===m.opp))); }
   [[A,m.gf,m.ga],[O,m.ga,m.gf]].forEach(([r,f,a])=>{ r.g+=sg; r.gf+=sg*f; r.ga+=sg*a; if(f>a) r.w+=sg; else if(f<a) r.l+=sg; else r.d+=sg; });
   const d=new Date(); st.updated=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function matchSideEffects(old,m){ let note='';
@@ -828,7 +894,7 @@ function buildFacts(){
   { const now=new Date(), at=u=>{ const [y,mo,d]=u.date.split('-').map(Number), [h,mi]=(u.time||'00:00').split(':').map(Number); return new Date(y,mo-1,d,h,mi); };
     const nx=S.upcoming.filter(u=>u.date&&at(u)-now>-2*36e5).sort((a,b)=>at(a)-at(b))[0];
     if(nx){ const ms=at(nx)-now, wd=['zo','ma','di','wo','do','vr','za'][at(nx).getDay()], dag=new Date(now.getFullYear(),now.getMonth(),now.getDate()), dd=Math.round((new Date(at(nx).getFullYear(),at(nx).getMonth(),at(nx).getDate())-dag)/864e5);
-      const wie=`<b>${esc(dn(nx.opp))}</b> (${nx.home===false?'uit':'thuis'}, ${wd} ${fmtDate(nx.date).slice(0,5)}${nx.time?', '+esc(nx.time)+' uur':''})`;
+      const wie=`<b>${esc(dn(nx.opp))}</b> (${nx.home===false?'uit, ':nx.home===true?'thuis, ':''}${wd} ${fmtDate(nx.date).slice(0,5)}${nx.time?', '+esc(nx.time)+' uur':''})`;
       let t;
       if(ms<=0) t=`De wedstrijd tegen ${wie} is <b>nu bezig</b>! Duimen maar.`;
       else if(ms>48*36e5) t=`Nog <b>${dd} dagen</b> tot de wedstrijd tegen ${wie}.`;
@@ -919,6 +985,7 @@ function buildFacts(){
   /* assists en betrokkenheid (alleen seizoenen waarin assists worden bijgehouden) */
   const cs=curSeason(), CA=M.filter(m=>m.season===cs&&trackA(m)), ca=CA.reduce((s,m)=>s+(m.assists||0),0), cg=sumG(CA), cgf=CA.reduce((s,m)=>s+m.gf,0);
   if(CA.length&&ca) add('betrokken',1,'Spelmaker',`Dit seizoen was Ben betrokken bij <b>${pct(cg+ca,cgf)}%</b> van de Alliance-goals: <b>${cg}</b> goals en <b>${ca}</b> assists, samen ${cg+ca} van de ${cgf}.`);
+  scenarioFacts(add,F);
   /* standen: gelijke punten, kampioensrace, achterstand */
   S.standen.filter(st=>st.season===cs).forEach(st=>{
     const R=standRows(st), N=R.length, tot=N-1, me=R.find(r=>r.t==='own'), tn=r=>r.t==='own'?'Alliance':esc(r.t); if(N<3) return;
@@ -930,8 +997,8 @@ function buildFacts(){
     if(L.p>mxO) add('sc'+st.id,1,'Kampioensrace',`<b>${tn(L)}</b> is al <b>zeker kampioen</b> van fase ${st.fase}!`);
     else { let w=1; while(w<=left(L)&&L.p+3*w<=mxO) w++;
       if(w<=left(L)) add('sc'+st.id,1,'Kampioensrace', w===1?`Winnen <b>${tn(L)}</b> de volgende wedstrijd, dan zijn ze <b>zeker kampioen</b> van fase ${st.fase}.`:`Als <b>${tn(L)}</b> nog <b>${w} van hun ${left(L)}</b> wedstrijden winnen, zijn ze <b>zeker kampioen</b> van fase ${st.fase}.`); }
-    if(me&&me.pos>1) add('sa'+st.id,1,'Stand',`Alliance staat in fase ${st.fase} op plek <b>${me.pos}</b>, <b>${L.p-me.p} punten</b> achter koploper ${tn(L)}, met nog <b>${left(me)}</b> ${left(me)===1?'wedstrijd':'wedstrijden'} te gaan.`);
-    else if(me) add('sa'+st.id,1,'Stand',`Alliance staat in fase ${st.fase} <b>bovenaan</b>!`);
+    if(me&&me.pos>1&&left(me)>0) add('sa'+st.id,1,'Stand',`Alliance staat in fase ${st.fase} op plek <b>${me.pos}</b>, <b>${L.p-me.p} punten</b> achter koploper ${tn(L)}, met nog <b>${left(me)}</b> ${left(me)===1?'wedstrijd':'wedstrijden'} te gaan.`);
+    else if(me&&me.pos===1) add('sa'+st.id,1,'Stand',`Alliance staat in fase ${st.fase} <b>bovenaan</b>!`);
   });
   /* standen: boven/onder Alliance */
   S.standen.filter(st=>st.season===cs).sort((a,b)=>a.fase-b.fase).forEach(st=>{
@@ -963,7 +1030,7 @@ function pickFact(F,avoid){
 }
 function renderWjd(next){
   const el=$('#wjd'), F=buildFacts(); if(!F.length||location.hash==='#feesttest'){ el.hidden=true; return; }
-  if(!next&&!factPick){ const g=F.find(f=>f.id==='mg'&&f.rest<=3), m=F.find(f=>f.id==='mm'&&f.rest<=3), urg=g||m||F.find(f=>f.today); if(urg) factPick=urg.id; }
+  if(!next&&!factPick){ const g=F.find(f=>f.id==='mg'&&f.rest<=3), m=F.find(f=>f.id==='mm'&&f.rest<=3), urg=g||m||F.find(f=>f.scen)||F.find(f=>f.today); if(urg) factPick=urg.id; }
   if(next||!factPick||!F.some(f=>f.id===factPick)) factPick=pickFact(F,factPick);
   const f=F.find(x=>x.id===factPick); el.hidden=false;
   el.innerHTML=`<span class="ball" aria-hidden="true">⚽</span><div class="top"><span class="stk">Wist je dat…?</span><span class="tag">${f.tag}</span></div><p class="txt">${f.t}</p>${f.extra}<div class="wbtns"><button class="nx" id="wjdNext" type="button">Nog een weetje →</button>${PARTY.test(f.id)?'<button class="nx party-btn" id="wjdParty" type="button">🎉 Confetti!</button>':''}</div>`;
@@ -1052,9 +1119,9 @@ document.addEventListener('click', async e=>{
   if(t.id==='suAdd'){ const st=S.standen.find(x=>x.id===standSel)||curStand(); if(!st) return; const h=+$('#su_h').value, a=+$('#su_a').value, hv=$('#su_hg').value, av=$('#su_ag').value, er=$('#suerr');
     if(h===a){ er.textContent='Kies twee verschillende ploegen.'; return; } if(hv===''||av===''){ er.textContent='Vul beide doelpunten in.'; return; }
     const hg=Math.max(0,Math.floor(+hv)), ag=Math.max(0,Math.floor(+av)), rows=st.rows.map(r=>({...r})), H=rows[h], A=rows[a];
-    H.g++; A.g++; H.gf+=hg; H.ga+=ag; A.gf+=ag; A.ga+=hg; const today_=new Date(); var LOG=(st.log||[]).concat([{a:H.t,b:A.t,ga:hg,gb:ag,d:today_.toISOString().slice(0,10)}]); if(hg>ag){ H.w++; A.l++; } else if(hg<ag){ A.w++; H.l++; } else { H.d++; A.d++; }
+    H.g++; A.g++; H.gf+=hg; H.ga+=ag; A.gf+=ag; A.ga+=hg; const today_=new Date(); var LOG=(st.log||[]).concat([{a:H.t,b:A.t,ga:hg,gb:ag,d:today_.toISOString().slice(0,10)}]); var REM=(st.remaining||[]).filter(([x,y])=>!((x===H.t&&y===A.t)||(x===A.t&&y===H.t))); if(hg>ag){ H.w++; A.l++; } else if(hg<ag){ A.w++; H.l++; } else { H.d++; A.d++; }
     const d=new Date(), up=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    if(await guarded(()=>api.saveStand({...st,rows,log:LOG,updated:up}))){ toast(`${teamName(H)} – ${teamName(A)} ${hg}–${ag} verwerkt.`); standEdit=true; renderStand(); } return; }
+    if(await guarded(()=>api.saveStand({...st,rows,log:LOG,remaining:REM,updated:up}))){ toast(`${teamName(H)} – ${teamName(A)} ${hg}–${ag} verwerkt.`); standEdit=true; renderStand(); } return; }
   if(t.id==='popClose'){ $('#pop').hidden=true; return; }
   if(t.dataset.pm){ return popMatch(t.dataset.pm); }
   if(t.dataset.pl){ const [a,b]=t.dataset.pl.split('|'); return popLog(a,b); }
@@ -1066,7 +1133,7 @@ document.addEventListener('click', async e=>{
   if(t.dataset.fincancel){ finUp=null; return renderAgenda(); }
   if(t.dataset.finok){ const u=S.upcoming.find(x=>x.id===t.dataset.finok); if(!u) return; const n=id=>{const v=$(id).value; return v===''?NaN:Math.floor(+v);}; const gf=n('#fin_gf'), ga=n('#fin_ga'), g=isNaN(n('#fin_g'))?0:n('#fin_g'), as=isNaN(n('#fin_a'))?0:n('#fin_a');
     if(isNaN(gf)||isNaN(ga)||gf<0||ga<0){ $('#finerr').textContent='Vul beide eindstanden in.'; return; } if(g>gf){ $('#finerr').textContent='Ben kan niet meer goals maken dan Alliance in totaal scoorde.'; return; } if(g+as>gf){ $('#finerr').textContent='Goals plus assists van Ben kunnen niet hoger zijn dan het aantal Alliance-goals.'; return; }
-    const m={id:'m'+Date.now().toString(36), seq:Math.max(0,...S.matches.map(x=>x.seq||0))+1, kind:'competitie', season:seasonOf(u.date), date:u.date, tour:null, team:'', opp:u.opp, oppRaw:u.oppRaw||u.opp, home:u.home!==false, gf, ga, goals:g, assists:as, type:u.type||'', note:u.note||''};
+    const m={id:'m'+Date.now().toString(36), seq:Math.max(0,...S.matches.map(x=>x.seq||0))+1, kind:u.tour?'toernooi':'competitie', season:seasonOf(u.date), date:u.date, tour:u.tour||null, team:'', opp:u.opp, oppRaw:u.oppRaw||u.opp, home:u.home!==false, gf, ga, goals:g, assists:as, type:u.type||'', note:u.note||''};
     const before=rec(S.matches);
     if(await guarded(async()=>{ await api.saveMatch(m); if(S.upcoming.some(x=>x.id===u.id)) await api.delUp(u.id); })){ finUp=null; openUp=null; celebrate(milestonesCrossed(before,rec([...S.matches.filter(x=>x.id!==m.id),m]))); } return; }
   if(t.dataset.delup){ if(t.dataset.arm){ if(await guarded(()=>api.delUp(t.dataset.delup))) toast('Geplande wedstrijd verwijderd.'); } else { t.dataset.arm='1'; t.textContent='Zeker weten?'; setTimeout(()=>{ if(t.isConnected){ delete t.dataset.arm; t.textContent='Verwijder'; } },3000); } return; }
