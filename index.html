@@ -459,6 +459,7 @@ function oppFacts(){
   box.innerHTML = (!raw||!n||n===OWN)? '' : factsHtml(n, editing);
 }
 function standPos(team){ const st=curStand(); if(!st) return null; const r=standRows(st).find(x=>x.t===team); return r?{pos:r.pos,n:st.rows.length,f:st.fase}:null; }
+const logoBtn=(t,size)=>t===OWN?oppLogo(t,size):`<button class="lgbtn" data-logo="${esc(t)}" title="Logo kiezen voor ${esc(dn(t))}" aria-label="Logo kiezen voor ${esc(dn(t))}">${oppLogo(t,size)}</button>`;
 function oppRecord(opp){ const L=S.matches.filter(m=>m.opp===opp); if(!L.length) return null; const r=rec(L); return r; }
 function oppLine(opp){ const r=oppRecord(opp);
   if(!r) return `<span class="nieuw">Nieuwe tegenstander!</span>`;
@@ -466,7 +467,7 @@ function oppLine(opp){ const r=oppRecord(opp);
 function upCard(u,feat,key,show,un){ const sp=standPos(u.opp), wh=u.home===true?'Thuis':u.home===false?'Uit':'';
   return `<div class="card up${feat?' feat':''}" data-uid="${esc(u.id)}">
     ${feat?`<div class="feath">Volgende wedstrijd${un?' · '+un:''}</div>`:''}
-    <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${oppLogo(u.opp,feat?60:48)}<div class="nm">${esc(dn(u.opp))}<div class="when">${fmtDate(u.date)}${u.time?' · <b>'+esc(u.time)+' uur</b>':''}${wh?' · '+wh:''}${u.type?' · '+esc(u.type):''}${sp?` · nr. ${sp.pos} van ${sp.n} in fase ${sp.f}`:''}</div></div><span class="badge">${show?'Verberg':'Weetjes'}</span></div>
+    <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${logoBtn(u.opp,feat?60:48)}<div class="nm">${esc(dn(u.opp))}<div class="when">${fmtDate(u.date)}${u.time?' · <b>'+esc(u.time)+' uur</b>':''}${wh?' · '+wh:''}${u.type?' · '+esc(u.type):''}${sp?` · nr. ${sp.pos} van ${sp.n} in fase ${sp.f}`:''}</div></div><span class="badge">${show?'Verberg':'Weetjes'}</span></div>
     ${formRow(u.opp,u)}
     ${u.note?`<p class="note" style="margin:8px 0 0">${esc(u.note)}</p>`:''}
     ${show?factsHtml(u.opp):''}
@@ -480,7 +481,7 @@ function tourCard(tid,L,feat,un){ const t=S.tours.find(x=>x.id===tid)||{name:'To
   return `<div class="card up tourup${feat?' feat':''}">
     ${feat?`<div class="feath">Volgende wedstrijd · toernooi${un?' · '+un:''}</div>`:''}
     <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${t.club&&t.club!==OWN?oppLogo(t.club,feat?60:48):ownLogo(feat?60:48)}<div class="nm">🏆 ${esc(t.name)}<div class="when">${fmtDate(L[0].date)} · ${L.length} wedstrijden${L[0].time?` · eerste om <b>${esc(L[0].time)} uur</b>`:''}${nieuw?` · ${nieuw} nieuwe ${nieuw===1?'tegenstander':'tegenstanders'}`:''}</div></div><span class="badge">${show?'Verberg':'Programma'}</span></div>
-    ${show?`<div class="tprog">${L.map(u=>`<div class="tmatch"><div class="tt">${esc(u.time||'')}</div><div class="tteams">${u.home===false?`${oppLogo(u.opp,30)}<b>${esc(dn(u.opp))}</b><span class="vs">–</span>${ownLogo(30)}<span>Alliance</span>`:`${ownLogo(30)}<span>Alliance</span><span class="vs">–</span>${oppLogo(u.opp,30)}<b>${esc(dn(u.opp))}</b>`}</div><div class="tstat">${oppLine(u.opp)}</div>${finBlock(u)}</div>`).join('')}</div>`:''}
+    ${show?`<div class="tprog">${L.map(u=>`<div class="tmatch"><div class="tt">${esc(u.time||'')}</div><div class="tteams">${u.home===false?`${logoBtn(u.opp,30)}<b>${esc(dn(u.opp))}</b><span class="vs">–</span>${ownLogo(30)}<span>Alliance</span>`:`${ownLogo(30)}<span>Alliance</span><span class="vs">–</span>${logoBtn(u.opp,30)}<b>${esc(dn(u.opp))}</b>`}</div><div class="tstat">${oppLine(u.opp)}</div>${finBlock(u)}</div>`).join('')}</div>`:''}
   </div>`; }
 function renderAgenda(){
   const el=$('#p-agenda'); const ups=S.upcoming.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
@@ -806,7 +807,7 @@ function renderMatches(){
 const openT=new Set();
 function tourLogo(t){ const c=t.club; if(!c) return ''; if(c===OWN) return ownLogo(34);
   return `<button class="lgbtn" data-logo="${esc(c)}" title="Logo kiezen voor ${esc(c)} (organisator)" aria-label="Logo kiezen voor ${esc(c)}">${oppLogo(c,34)}</button>`; }
-function allClubs(){ const s=new Set(S.matches.map(m=>m.opp)); S.tours.forEach(t=>{ if(t.club) s.add(t.club); }); s.delete(OWN); return [...s]; }
+function allClubs(){ const s=new Set(S.matches.map(m=>m.opp)); S.upcoming.forEach(u=>{ if(u.opp) s.add(u.opp); }); S.tours.forEach(t=>{ if(t.club) s.add(t.club); }); s.delete(OWN); return [...s]; }
 function renderTours(){
   const ts=S.tours.slice().sort((a,b)=>b.date.localeCompare(a.date));
   let html='';
