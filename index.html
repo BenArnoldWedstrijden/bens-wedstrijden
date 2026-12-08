@@ -186,6 +186,8 @@ canvas.burst{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z
 .tmatch .tt{font:700 15px var(--f-head);color:var(--green-ink)}.tteams{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.tteams .vs{color:var(--muted)}
 .tstat{font-size:13px;color:var(--muted)}.nieuw{display:inline-block;background:#FFD43B;color:#0C110D;font-weight:700;border-radius:999px;padding:2px 10px}
 table.scen td:first-child{text-align:left;white-space:normal}table.scen td:last-child{text-align:left;white-space:normal}tr.schead td{background:var(--soft);text-align:left}
+.vid{margin:12px 0 0}.vid video{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}.vid figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.mitem{padding:12px 0;border-top:1px solid var(--line)}.mitem:first-of-type{border-top:0}.mhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 /* weetje */
 .wjd{margin-top:18px;position:relative;border-radius:18px;padding:20px 18px 16px;background:radial-gradient(circle at 88% 15%,rgba(255,212,59,.35) 0,transparent 38%),linear-gradient(135deg,#0C110D 0%,#123d20 55%,#16883F 100%);color:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(22,136,63,.28)}
 .wjd[hidden]{display:none}
@@ -229,6 +231,7 @@ table.scen td:first-child{text-align:left;white-space:normal}table.scen td:last-
   <div class="panel" id="p-toernooien" hidden></div>
   <div class="panel" id="p-tegenstanders" hidden></div>
   <div class="panel" id="p-records" hidden></div>
+  <div class="panel" id="p-media" hidden></div>
   <div class="panel" id="p-stand" hidden></div>
 
   <div class="panel" id="p-toevoegen" hidden>
@@ -450,6 +453,8 @@ function factsHtml(n,excl){
     const b=ms.slice().sort((x,y)=>(y.gf-y.ga)-(x.gf-x.ga))[0];
     if(b.gf>b.ga && ms.length>1) L.push(`Grootste zege: ${b.gf}-${b.ga} (seizoen ${b.season}).`);
     const l=ms[ms.length-1];
+    ms.filter(m=>m.note&&!/^beker gewonnen/i.test(m.note.trim())).slice(-3).forEach(m=>L.push(`Bijzonder (${m.season}, ${m.gf}-${m.ga}): ${m.note}`));
+    const vids=ms.filter(m=>(m.media||[]).length).length; if(vids) L.push(`Er ${vids===1?'is een video':'zijn video\'s'} van ${vids===1?'een wedstrijd':vids+' wedstrijden'} tegen deze tegenstander. Kijk bij Media.`);
     L.push(`Laatste wedstrijd: seizoen ${l.season}${l.date?' ('+fmtDate(l.date)+')':''}${l.kind==='toernooi'?', toernooi':''}, uitslag ${l.gf}-${l.ga} (${res(l)==='W'?'winst':res(l)==='V'?'verlies':'gelijk'})${l.goals?`, Ben scoorde ${l.goals}`:''}.`);
   }
   return `<div class="facts"><div class="fh">${oppLogo(n,36)}<b>Weetjes over ${esc(dn(n))}</b></div><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -503,7 +508,10 @@ function formRow(team,u){ const st=curStand();
   const F=teamForm(st,team), slots=Array.from({length:5},(_,i)=>F[i]?`<span class="vb ${F[i].r}${F[i].s?' klik':''}"${F[i].id&&S.matches.some(m=>m.id===F[i].id)?` data-pm="${esc(F[i].id)}"`:F[i].s?` data-pl="${esc(F[i].st)}|${F[i].li}"`:''}${F[i].s?' role="button" tabindex="0"':''} title="${esc((F[i].s?F[i].s+' ':'')+(F[i].o?'tegen '+F[i].o:''))}"><b>${F[i].r}</b>${F[i].s?`<small>${esc(F[i].s)}</small>`:''}</span>`:'<span class="vb leeg"></span>').join('');
   return `<div class="oform"><div class="badge">Vorm ${esc(dn(team))} in fase ${st.fase}${F.length?` · laatste ${F.length}`:' · nog geen uitslagen'}</div><div class="vorm vol">${slots}</div></div>`; }
 function showPop(html){ const el=$('#pop'); el.innerHTML=`<div class="popbox" role="dialog" aria-modal="true"><button class="popx" id="popClose" type="button" aria-label="Sluiten">×</button>${html}</div>`; el.hidden=false; }
-function popMatch(id){ const m=S.matches.find(x=>x.id===id); if(!m) return; showPop(matchCard(m,false)); }
+const videoHtml=v=>`<figure class="vid"><video controls playsinline preload="metadata"${v.poster?` poster="${esc(v.poster)}"`:''} src="${esc(v.src)}"></video>${v.title?`<figcaption>${esc(v.title)}</figcaption>`:''}</figure>`;
+function popMatch(id){ const m=S.matches.find(x=>x.id===id); if(!m) return; showPop(matchCard(m,'pop')+(m.media||[]).map(videoHtml).join('')); }
+function renderMedia(){ const el=$('#p-media'); if(!el) return; const L=S.matches.filter(m=>(m.media||[]).length).sort((a,b)=>chron(b,a));
+  el.innerHTML=`<div class="card"><h2>Media</h2>${L.length?L.map(m=>`<div class="mitem"><div class="mhead">${inlineScore(m)} <span class="badge">${m.date?fmtDate(m.date):'seizoen '+m.season}</span></div>${m.media.map(videoHtml).join('')}</div>`).join(''):'<p class="note">Nog geen video\'s.</p>'}</div>`; }
 function popLog(stId,i){ const st=S.standen.find(x=>x.id===stId), e=st&&(st.log||[])[+i]; if(!e) return; const nm=t=>t==='own'?"Alliance '22":esc(dn(t)), lg=t=>t==='own'?ownLogo(52):oppLogo(t,52);
   showPop(`<div class="mc ${e.ga>e.gb?'W':e.ga<e.gb?'V':'G'}" style="border-left-color:var(--line)"><div class="mc-top"><span>${e.d?fmtDate(e.d):''}</span><span>Fase ${st.fase}</span></div>
     <div class="mc-main"><div class="tm">${lg(e.a)}<span class="tn">${nm(e.a)}</span></div><div class="big">${e.ga}<i>–</i>${e.gb}</div><div class="tm">${lg(e.b)}<span class="tn">${nm(e.b)}</span></div></div>
@@ -769,7 +777,7 @@ function renderTiles(){
     tile('Verloren',r.l,r.n?Math.round(100*r.l/r.n)+'%':'','l')+
     tile('Doelsaldo',`<span class="${cls(r.saldo)}">${sgn(r.saldo)}</span>`,`${r.gf} voor · ${r.ga} tegen`);
   const nO=new Set(S.matches.map(m=>m.opp).filter(o=>o!==OWN)).size, nS=new Set(S.matches.map(m=>m.season)).size;
-  $('#navTiles').innerHTML=[['wedstrijden','Wedstrijden',r.n,'Alle uitslagen'],['toernooien','Toernooien',S.tours.length,'Alle toernooien'],['tegenstanders','Tegenstanders',nO,'Alle clubs'],['seizoen','Seizoenen',nS,'Per seizoen'],['records','Records','🏆','Alle uitschieters']].map(([g,k,v,s])=>`<button class="tile nav" data-goto="${g}" type="button"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s} →</div></button>`).join('');
+  $('#navTiles').innerHTML=[['wedstrijden','Wedstrijden',r.n,'Alle uitslagen'],['toernooien','Toernooien',S.tours.length,'Alle toernooien'],['tegenstanders','Tegenstanders',nO,'Alle clubs'],['seizoen','Seizoenen',nS,'Per seizoen'],...(S.matches.some(m=>(m.media||[]).length)?[['media','Media',S.matches.filter(m=>(m.media||[]).length).reduce((a,m)=>a+m.media.length,0),"Video's"]]:[]),['records','Records','🏆','Alle uitschieters']].map(([g,k,v,s])=>`<button class="tile nav" data-goto="${g}" type="button"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s} →</div></button>`).join('');
   renderHomeRow();
 }
 function inlineScore(m){
@@ -786,7 +794,7 @@ function matchCard(m, withActs=true){
   const type = m.kind==='toernooi' ? ((S.tours.find(t=>t.id===m.tour)||{}).name||'Toernooi')+(m.type==='invallen'?' – toernooi – invallen'+(m.team?' ('+m.team+')':''):'') : (m.type==='invallen' ? 'Competitie – invallen'+(m.team?' ('+m.team+')':'') : /klasse/i.test(m.type||'') ? 'Competitie – '+m.type : (m.type||'Competitie'));
   return `<div class="mc ${res(m)}"><div class="mc-top"><span>${fmtDate(m.date)}</span><span>${esc(type)}</span><span class="sp"></span><span class="chip ${res(m)}">${res(m)}</span></div>
     <div class="mc-main">${home?own:opp}<div class="big">${score}</div>${home?opp:own}</div>
-    <div class="mc-foot">${balls}${trackA(m)&&m.assists?`<span class="balls" title="${m.assists} ${m.assists===1?'assist':'assists'} van Ben" aria-label="${m.assists} ${m.assists===1?'assist':'assists'} van Ben">${'👟'.repeat(m.assists)}</span>`:''}${m.note?`<span>${esc(m.note)}</span>`:''}<span class="sp"></span>${withActs?`<button class="btn sm" data-edit="${esc(m.id)}">Wijzig</button><button class="btn sm danger" data-del="${esc(m.id)}">Verwijder</button>`:''}</div></div>`;
+    <div class="mc-foot">${balls}${trackA(m)&&m.assists?`<span class="balls" title="${m.assists} ${m.assists===1?'assist':'assists'} van Ben" aria-label="${m.assists} ${m.assists===1?'assist':'assists'} van Ben">${'👟'.repeat(m.assists)}</span>`:''}${m.note?`<span>${esc(m.note)}</span>`:''}${(m.media||[]).length&&withActs!=='pop'?`<button class="btn sm vidbtn" data-pm="${esc(m.id)}" type="button">🎬 Video</button>`:''}<span class="sp"></span>${withActs===true?`<button class="btn sm" data-edit="${esc(m.id)}">Wijzig</button><button class="btn sm danger" data-del="${esc(m.id)}">Verwijder</button>`:''}</div></div>`;
 }
 function renderMatches(){
   const seasons=[...new Set(S.matches.map(m=>m.season))].sort((a,b)=>seasonOrder(b)-seasonOrder(a));
@@ -1037,7 +1045,7 @@ function renderWjd(next){
   const f=F.find(x=>x.id===factPick); el.hidden=false;
   el.innerHTML=`<span class="ball" aria-hidden="true">⚽</span><div class="top"><span class="stk">Wist je dat…?</span><span class="tag">${f.tag}</span></div><p class="txt">${f.t}</p>${f.extra}<div class="wbtns"><button class="nx" id="wjdNext" type="button">Nog een weetje →</button>${PARTY.test(f.id)?'<button class="nx party-btn" id="wjdParty" type="button">🎉 Confetti!</button>':''}</div>`;
 }
-function render(){ renderFeest(); renderWjd(); renderTiles(); renderSeasons(); renderMatches(); renderAgenda(); renderTours(); renderOpps(); renderRecords(); renderStand(); renderLogo(); renderForm();
+function render(){ renderFeest(); renderWjd(); renderTiles(); renderSeasons(); renderMatches(); renderAgenda(); renderTours(); renderOpps(); renderRecords(); renderStand(); renderMedia(); renderLogo(); renderForm();
   const L=S.matches.slice().sort(chron).pop(); $('#upd').textContent = L? `Seizoen ${L.season} · laatste wedstrijd: ${L.gf+'–'+L.ga} ${L.home!==false?'thuis':'uit'} tegen ${dn(L.opp)}${L.date?' ('+fmtDate(L.date)+')':''}` : ''; }
 
 /* ---------- formulier ---------- */
@@ -1181,7 +1189,7 @@ async function exportJsonClaude(){
   try{ const dl=window.claude&&claude.use? await claude.use('downloads'):null; if(dl){ await dl.save({filename:'bens-wedstrijden-backup.json',data}); return; } }catch(e){}
   try{ await navigator.clipboard.writeText(data); toast('Back-up gekopieerd naar het klembord.'); }catch(e){ const ta=document.createElement('textarea'); ta.value=data; ta.style.width='100%'; ta.rows=6; $('#dataCard').appendChild(ta); ta.select(); toast('Kopieer de tekst hieronder.'); }
 }
-const TABS=['feesttest','home','seizoen','agenda','wedstrijden','toernooien','tegenstanders','records','stand','toevoegen'];
+const TABS=['feesttest','home','seizoen','agenda','wedstrijden','toernooien','tegenstanders','records','stand','media','toevoegen'];
 window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(h==='beheer') return beheerSetup(); if(TABS.includes(h)){ setTab(h); window.scrollTo({top:0}); } });
 if(location.hash==='#beheer') setTimeout(beheerSetup,300); setTab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'home');
 init();
