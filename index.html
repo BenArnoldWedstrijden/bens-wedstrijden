@@ -465,6 +465,9 @@ function oppFacts(){
 }
 function standPos(team){ const st=curStand(); if(!st) return null; const r=standRows(st).find(x=>x.t===team); return r?{pos:r.pos,n:st.rows.length,f:st.fase}:null; }
 const logoBtn=(t,size)=>t===OWN?oppLogo(t,size):`<button class="lgbtn" data-logo="${esc(t)}" title="Logo kiezen voor ${esc(dn(t))}" aria-label="Logo kiezen voor ${esc(dn(t))}">${oppLogo(t,size)}</button>`;
+const openTF=new Set();
+function tExtra(u){ const ms=S.matches.filter(m=>m.opp===u.opp), vid=ms.filter(m=>(m.media||[]).length).sort((a,b)=>chron(b,a))[0], open=openTF.has(u.id);
+  return `<div class="row" style="margin-top:6px">${ms.length?`<button class="btn sm" data-tf="${esc(u.id)}" type="button">${open?'Verberg weetjes':'Weetjes'}</button>`:''}${vid?`<button class="btn sm vidbtn" data-pm="${esc(vid.id)}" type="button">🎬 Video</button>`:''}</div>${open?factsHtml(u.opp):''}`; }
 function oppRecord(opp){ const L=S.matches.filter(m=>m.opp===opp); if(!L.length) return null; const r=rec(L); return r; }
 function oppLine(opp){ const r=oppRecord(opp);
   if(!r) return `<span class="nieuw">Nieuwe tegenstander!</span>`;
@@ -486,7 +489,7 @@ function tourCard(tid,L,feat,un){ const t=S.tours.find(x=>x.id===tid)||{name:'To
   return `<div class="card up tourup${feat?' feat':''}">
     ${feat?`<div class="feath">Volgende wedstrijd · toernooi${un?' · '+un:''}</div>`:''}
     <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${t.club&&t.club!==OWN?oppLogo(t.club,feat?60:48):ownLogo(feat?60:48)}<div class="nm">🏆 ${esc(t.name)}<div class="when">${fmtDate(L[0].date)} · ${L.length} wedstrijden${L[0].time?` · eerste om <b>${esc(L[0].time)} uur</b>`:''}${nieuw?` · ${nieuw} nieuwe ${nieuw===1?'tegenstander':'tegenstanders'}`:''}</div></div><span class="badge">${show?'Verberg':'Programma'}</span></div>
-    ${show?`<div class="tprog">${L.map(u=>`<div class="tmatch"><div class="tt">${esc(u.time||'')}</div><div class="tteams">${u.home===false?`${logoBtn(u.opp,30)}<b>${esc(dn(u.opp))}</b><span class="vs">–</span>${ownLogo(30)}<span>Alliance</span>`:`${ownLogo(30)}<span>Alliance</span><span class="vs">–</span>${logoBtn(u.opp,30)}<b>${esc(dn(u.opp))}</b>`}</div><div class="tstat">${oppLine(u.opp)}</div>${finBlock(u)}</div>`).join('')}</div>`:''}
+    ${show?`<div class="tprog">${L.map(u=>`<div class="tmatch"><div class="tt">${esc(u.time||'')}</div><div class="tteams">${u.home===false?`${logoBtn(u.opp,30)}<b>${esc(dn(u.opp))}</b><span class="vs">–</span>${ownLogo(30)}<span>Alliance</span>`:`${ownLogo(30)}<span>Alliance</span><span class="vs">–</span>${logoBtn(u.opp,30)}<b>${esc(dn(u.opp))}</b>`}</div><div class="tstat">${oppLine(u.opp)}</div>${tExtra(u)}${finBlock(u)}</div>`).join('')}</div>`:''}
   </div>`; }
 function renderAgenda(){
   const el=$('#p-agenda'); const ups=S.upcoming.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
@@ -1133,6 +1136,7 @@ document.addEventListener('click', async e=>{
     const d=new Date(), up=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     if(await guarded(()=>api.saveStand({...st,rows,log:LOG,remaining:REM,updated:up}))){ toast(`${teamName(H)} – ${teamName(A)} ${hg}–${ag} verwerkt.`); standEdit=true; renderStand(); } return; }
   if(t.id==='popClose'){ $('#pop').hidden=true; return; }
+  if(t.dataset.tf){ const k=t.dataset.tf; openTF.has(k)?openTF.delete(k):openTF.add(k); return renderAgenda(); }
   if(t.dataset.pm){ return popMatch(t.dataset.pm); }
   if(t.dataset.pl){ const [a,b]=t.dataset.pl.split('|'); return popLog(a,b); }
   if(t.id==='partyClose'){ $('#party').hidden=true; return; }
