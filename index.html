@@ -476,6 +476,7 @@ function upCard(u,feat,key,show,un){ const sp=standPos(u.opp), wh=u.home===true?
   return `<div class="card up${feat?' feat':''}" data-uid="${esc(u.id)}">
     ${feat?`<div class="feath">Volgende wedstrijd${un?' · '+un:''}</div>`:''}
     <div class="mc-h" data-upopen="${esc(key)}" role="button" tabindex="0">${logoBtn(u.opp,feat?60:48)}<div class="nm">${esc(dn(u.opp))}<div class="when">${fmtDate(u.date)}${u.time?' · <b>'+esc(u.time)+' uur</b>':''}${wh?' · '+wh:''}${u.type?' · '+esc(u.type):''}${sp?` · nr. ${sp.pos} van ${sp.n} in fase ${sp.f}`:''}</div></div><span class="badge">${show?'Verberg':'Weetjes'}</span></div>
+    ${!oppRecord(u.opp)&&u.opp!==OWN?'<div style="margin-top:8px"><span class="nieuw">Nieuwe tegenstander!</span></div>':''}
     ${formRow(u.opp,u)}
     ${u.note?`<p class="note" style="margin:8px 0 0">${esc(u.note)}</p>`:''}
     ${show?factsHtml(u.opp):''}
